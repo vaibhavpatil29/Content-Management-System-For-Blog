@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog CMS - Content Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+                <button class="auth-tab" onclick="switchAuthTab('signup')">Sign Up</button>
+            </div>
+            
+            <div id="loginForm" class="auth-form">
+                <h3>Welcome Back!</h3>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password">
+                </div>
+                <button class="btn btn-primary" onclick="login()">Login</button>
+            </div>
+            
+            <div id="signupForm" class="auth-form" style="display: none;">
+                <h3>Create an Account</h3>
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="signupName" placeholder="Your name">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="signupEmail" placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="signupPassword" placeholder="Create a password">
+                </div>
+                <button class="btn btn-primary" onclick="signup()">Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+        }
+
+        /* Auth Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+            animation: modalFadeIn 0.3s;
+        }
+
+        @keyframes modalFadeIn {
+            from {opacity: 0; transform: translateY(-20px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 1.5rem;
+            top: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .auth-tab {
+            padding: 0.75rem 1.5rem;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            color: #666;
+            position: relative;
+        }
+
+        .auth-tab.active {
+            color: #4f46e5;
+            font-weight: 500;
+        }
+
+        .auth-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background-color: #4f46e5;
+        }
+
+        .auth-form {
+            margin-top: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: #1f2937;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            max-width: 350px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Updated Header */
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            position: relative;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+            color: white;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            color: white;
+        }
+        
+        .user-info span {
+            font-weight: 500;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 1rem;
+        }
+        
+        .btn-primary:hover {
+            background-color: #4338ca;
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            color: white;
+        }
+        
+        .btn-outline:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .unauth-only {
+                width: 100%;
+            }
+            
+            .btn-outline {
+                width: 100%;
+                text-align: center;
+            }
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .nav-tab {
+            padding: 0.7rem 1.5rem;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .nav-tab.active {
+            background: white;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Page Builder Styles */
+        .builder-container {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 1.5rem;
+            min-height: 70vh;
+        }
+
+        .components-panel, .properties-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .component-item {
+            padding: 0.8rem;
+            margin-bottom: 0.5rem;
+            background: #f8f9fa;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            cursor: move;
+            transition: all 0.3s;
+        }
+
+        .component-item:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+
+        .canvas {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            min-height: 500px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .canvas.drag-over {
+            background: #f0f4ff;
+            border: 2px dashed #667eea;
+        }
+
+        .dropped-element {
+            margin: 1rem 0;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: move;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .dropped-element:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .dropped-element.selected {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .element-controls {
+            position: absolute;
+            top: -12px;
+            right: 10px;
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .control-btn {
+            padding: 0.3rem 0.6rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .control-btn:hover {
+            background: #5568d3;
+        }
+
+        .control-btn.delete {
+            background: #ef4444;
+        }
+
+        .control-btn.delete:hover {
+            background: #dc2626;
+        }
+
+        /* Blog Editor Styles */
+        .editor-container {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .editor-toolbar {
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.8rem;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .toolbar-btn {
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .toolbar-btn:hover {
+            background: #e9ecef;
+        }
+
+        .content-editor {
+            width: 100%;
+            min-height: 300px;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 0 0 8px 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        .btn-primary {
+            padding: 0.8rem 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            padding: 0.8rem 2rem;
+            background: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-left: 1rem;
+        }
+
+        /* Blog List Styles */
+        .blog-list {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .blog-item {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            transition: background 0.3s;
+        }
+
+        .blog-item:hover {
+            background: #f8f9fa;
+        }
+
+        .blog-item:last-child {
+            border-bottom: none;
+        }
+
+        .blog-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .blog-meta {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .blog-excerpt {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .blog-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .btn-small {
+            padding: 0.4rem 1rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .btn-small.danger {
+            background: #ef4444;
+        }
+
+        /* Preview Styles */
+        .preview-container {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .preview-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+
+        .preview-content {
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .preview-content h1, .preview-content h2, .preview-content h3 {
+            margin: 1.5rem 0 1rem 0;
+            color: #333;
+        }
+
+        .preview-content p {
+            margin-bottom: 1rem;
+        }
+
+        .preview-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .property-input {
+            width: 100%;
+            padding: 0.6rem;
+            margin-bottom: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+        }
+
+        .save-template-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            font-weight: 600;
+        }
+
+        .save-template-btn:hover {
+            background: #059669;
+        }
+
+        .success-message {
+            padding: 1rem;
+            background: #d1fae5;
+            color: #065f46;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div>
+                <h1>🚀 Blog CMS - Content Management System</h1>
+                <p>Build your website with drag-and-drop and manage your blog posts</p>
+            </div>
+            <div class="unauth-only" style="display: none;">
+                <button class="btn btn-outline" onclick="showAuthModal()">Login / Sign Up</button>
+            </div>
+        </div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('builder')">Page Builder</button>
+            <button class="nav-tab" onclick="switchTab('editor')">Blog Editor</button>
+            <button class="nav-tab" onclick="switchTab('posts')">My Posts</button>
+            <button class="nav-tab" onclick="switchTab('preview')">Live Preview</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Page Builder Tab -->
+        <div id="builder" class="tab-content active">
+            <div class="success-message" id="builderSuccess">✓ Template saved successfully!</div>
+            <div class="builder-container">
+                <div class="components-panel">
+                    <h3 class="panel-title">Components</h3>
+                    <div class="component-item" draggable="true" data-type="heading">
+                        <strong>📝 Heading</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Add a title</p>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="text">
+                        <strong>📄 Text Block</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Add paragraph text</p>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="image">
+                        <strong>🖼️ Image</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Add an image</p>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="button">
+                        <strong>🔘 Button</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Add a call-to-action</p>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="divider">
+                        <strong>➖ Divider</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Add a separator</p>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="bloglist">
+                        <strong>📰 Blog List</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-top: 0.3rem;">Display blog posts</p>
+                    </div>
+                </div>
+
+                <div class="canvas" id="canvas">
+                    <p style="color: #999; text-align: center; padding: 3rem;">
+                        Drag and drop components here to build your page
+                    </p>
+                </div>
+
+                <div class="properties-panel">
+                    <h3 class="panel-title">Properties</h3>
+                    <div id="propertiesContent">
+                        <p style="color: #999;">Select an element to edit its properties</p>
+                    </div>
+                    <button class="save-template-btn" onclick="saveTemplate()">💾 Save Template</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Blog Editor Tab -->
+        <div id="editor" class="tab-content">
+            <div class="success-message" id="editorSuccess">✓ Blog post published successfully!</div>
+            <div class="editor-container">
+                <h2 style="margin-bottom: 2rem;">Create New Blog Post</h2>
+                
+                <div class="form-group">
+                    <label class="form-label">Post Title</label>
+                    <input type="text" id="postTitle" class="form-input" placeholder="Enter your blog post title...">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Author Name</label>
+                    <input type="text" id="postAuthor" class="form-input" placeholder="Your name..." value="Admin">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Featured Image URL (optional)</label>
+                    <input type="text" id="postImage" class="form-input" placeholder="https://example.com/image.jpg">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Content</label>
+                    <div class="editor-toolbar">
+                        <button class="toolbar-btn" onclick="formatText('bold')"><strong>B</strong></button>
+                        <button class="toolbar-btn" onclick="formatText('italic')"><em>I</em></button>
+                        <button class="toolbar-btn" onclick="formatText('h2')">H2</button>
+                        <button class="toolbar-btn" onclick="formatText('h3')">H3</button>
+                        <button class="toolbar-btn" onclick="formatText('link')">🔗</button>
+                        <button class="toolbar-btn" onclick="formatText('ul')">• List</button>
+                    </div>
+                    <textarea id="postContent" class="content-editor" placeholder="Write your blog post content here..."></textarea>
+                </div>
+
+                <button class="btn-primary" onclick="publishPost()">📤 Publish Post</button>
+                <button class="btn-secondary" onclick="previewPost()">👁️ Preview</button>
+            </div>
+        </div>
+
+        <!-- Posts List Tab -->
+        <div id="posts" class="tab-content">
+            <div class="blog-list">
+                <h2 style="margin-bottom: 2rem;">Published Posts</h2>
+                <div id="postsList"></div>
+            </div>
+        </div>
+
+        <!-- Preview Tab -->
+        <div id="preview" class="tab-content">
+            <div class="preview-container" id="previewContainer">
+                <div class="empty-state">
+                    <div class="empty-state-icon">👁️</div>
+                    <h3>No preview available</h3>
+                    <p>Your published website will appear here</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data storage
+        let posts = [];
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('blog_cms_users')) || [];
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            setupEventListeners();
+            loadData();
+        });
+        
+        // Check if user is authenticated
+        function checkAuth() {
+            const user = JSON.parse(localStorage.getItem('blog_cms_current_user'));
+            if (user) {
+                currentUser = user;
+                updateUIForAuth(true);
+            } else {
+                showAuthModal();
+            }
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Close modal when clicking outside
+            document.querySelector('.modal').addEventListener('click', (e) => {
+                if (e.target === document.querySelector('.modal')) {
+                    hideAuthModal();
+                }
+            });
+            
+            // Close modal button
+            document.querySelector('.close-modal').addEventListener('click', hideAuthModal);
+            
+            // Logout button
+            document.getElementById('logoutBtn')?.addEventListener('click', logout);
+            
+            // Handle enter key in auth forms
+            document.getElementById('loginPassword')?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') login();
+            });
+            
+            document.getElementById('signupPassword')?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') signup();
+            });
+        }
+        
+        // Show authentication modal
+        function showAuthModal() {
+            document.getElementById('authModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+        
+        // Hide authentication modal
+        function hideAuthModal() {
+            document.getElementById('authModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+        
+        // Switch between login and signup tabs
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.auth-tab[onclick*="${tab}"]`).classList.add('active');
+            
+            document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+            document.getElementById('signupForm').style.display = tab === 'signup' ? 'block' : 'none';
+        }
+        
+        // User registration
+        function signup() {
+            const name = document.getElementById('signupName').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            
+            // Basic validation
+            if (!name || !email || !password) {
+                showToast('Please fill in all fields', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showToast('Password must be at least 6 characters', 'error');
+                return;
+            }
+            
+            // Check if user already exists
+            if (users.some(user => user.email === email)) {
+                showToast('Email already registered', 'error');
+                return;
+            }
+            
+            // Create new user
+            const newUser = {
+                id: Date.now().toString(),
+                name,
+                email,
+                password, // In a real app, this should be hashed
+                createdAt: new Date().toISOString()
+            };
+            
+            users.push(newUser);
+            localStorage.setItem('blog_cms_users', JSON.stringify(users));
+            
+            // Auto login after signup
+            loginUser(newUser);
+            showToast('Account created successfully!', 'success');
+            hideAuthModal();
+        }
+        
+        // User login
+        function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                loginUser(user);
+                showToast('Login successful!', 'success');
+                hideAuthModal();
+            } else {
+                showToast('Invalid email or password', 'error');
+            }
+        }
+        
+        // Helper function to handle user login
+        function loginUser(user) {
+            currentUser = user;
+            localStorage.setItem('blog_cms_current_user', JSON.stringify(user));
+            updateUIForAuth(true);
+            
+            // Clear form fields
+            document.getElementById('loginEmail').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('signupName').value = '';
+            document.getElementById('signupEmail').value = '';
+            document.getElementById('signupPassword').value = '';
+        }
+        
+        // User logout
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('blog_cms_current_user');
+            updateUIForAuth(false);
+            showAuthModal();
+            showToast('Logged out successfully', 'success');
+        }
+        
+        // Update UI based on authentication state
+        function updateUIForAuth(isAuthenticated) {
+            const authElements = document.querySelectorAll('.auth-required');
+            const unauthElements = document.querySelectorAll('.unauth-only');
+            
+            authElements.forEach(el => {
+                el.style.display = isAuthenticated ? 'block' : 'none';
+            });
+            
+            unauthElements.forEach(el => {
+                el.style.display = isAuthenticated ? 'none' : 'block';
+            });
+            
+            // Update user info in header if authenticated
+            if (isAuthenticated && currentUser) {
+                const userInfo = document.querySelector('.user-info');
+                if (!userInfo) {
+                    const header = document.querySelector('.header');
+                    const userInfoDiv = document.createElement('div');
+                    userInfoDiv.className = 'user-info';
+                    userInfoDiv.innerHTML = `
+                        <span>Welcome, ${currentUser.name}</span>
+                        <button id="logoutBtn" class="btn btn-outline">Logout</button>
+                    `;
+                    header.appendChild(userInfoDiv);
+                    
+                    // Add event listener to the new logout button
+                    document.getElementById('logoutBtn').addEventListener('click', logout);
+                } else {
+                    userInfo.querySelector('span').textContent = `Welcome, ${currentUser.name}`;
+                }
+            } else {
+                const userInfo = document.querySelector('.user-info');
+                if (userInfo) userInfo.remove();
+            }
+        }
+        
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Add loading state to buttons
+        function setLoading(button, isLoading) {
+            const btn = typeof button === 'string' ? document.querySelector(button) : button;
+            if (!btn) return;
+            
+            if (isLoading) {
+                btn.setAttribute('data-original-text', btn.innerHTML);
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+            } else {
+                if (btn.hasAttribute('data-original-text')) {
+                    btn.innerHTML = btn.getAttribute('data-original-text');
+                    btn.removeAttribute('data-original-text');
+                }
+                btn.disabled = false;
+            }
+        }
+        let pageTemplate = [];
+        let selectedElement = null;
+        let draggedType = null;
+
+        // Load data from memory on startup
+        function loadData() {
+            const savedPosts = JSON.parse(localStorage.getItem('cmsPosts') || '[]');
+            const savedTemplate = JSON.parse(localStorage.getItem('cmsTemplate') || '[]');
+            posts = savedPosts;
+            pageTemplate = savedTemplate;
+            renderPostsList();
+            renderPreview();
+            if (pageTemplate.length > 0) {
+                renderTemplate();
+            }
+        }
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'posts') {
+                renderPostsList();
+            } else if (tabName === 'preview') {
+                renderPreview();
+            }
+        }
+
+        // Drag and Drop functionality
+        document.querySelectorAll('.component-item').forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                draggedType = e.target.dataset.type;
+            });
+        });
+
+        const canvas = document.getElementById('canvas');
+        canvas.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            canvas.classList.add('drag-over');
+        });
+
+        canvas.addEventListener('dragleave', () => {
+            canvas.classList.remove('drag-over');
+        });
+
+        canvas.addEventListener('drop', (e) => {
+            e.preventDefault();
+            canvas.classList.remove('drag-over');
+            
+            if (draggedType) {
+                addElement(draggedType);
+                draggedType = null;
+            }
+        });
+
+        function addElement(type) {
+            const element = document.createElement('div');
+            element.className = 'dropped-element';
+            element.dataset.type = type;
+            element.draggable = true;
+            
+            const id = 'el_' + Date.now();
+            element.dataset.id = id;
+
+            let content = '';
+            switch(type) {
+                case 'heading':
+                    content = '<h2 contenteditable="true">Your Heading Here</h2>';
+                    break;
+                case 'text':
+                    content = '<p contenteditable="true">Your text content goes here. Click to edit.</p>';
+                    break;
+                case 'image':
+                    content = '<img src="https://via.placeholder.com/800x400?text=Click+to+edit+image+URL" style="max-width: 100%; border-radius: 8px;">';
+                    break;
+                case 'button':
+                    content = '<button style="padding: 0.8rem 2rem; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem;">Click Me</button>';
+                    break;
+                case 'divider':
+                    content = '<hr style="border: none; border-top: 2px solid #e0e0e0; margin: 2rem 0;">';
+                    break;
+                case 'bloglist':
+                    content = '<div class="blog-list-placeholder"><strong>📰 Blog Posts will appear here</strong><p style="color: #666; margin-top: 0.5rem;">This section will automatically display your published blog posts</p></div>';
+                    break;
+            }
+
+            element.innerHTML = `
+                <div class="element-controls">
+                    <button class="control-btn" onclick="selectElement('${id}')">✏️</button>
+                    <button class="control-btn delete" onclick="deleteElement('${id}')">🗑️</button>
+                </div>
+                ${content}
+            `;
+
+            if (canvas.querySelector('p')) {
+                canvas.innerHTML = '';
+            }
+            canvas.appendChild(element);
+
+            element.addEventListener('click', () => selectElement(id));
+        }
+
+        function selectElement(id) {
+            document.querySelectorAll('.dropped-element').forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            const element = document.querySelector(`[data-id="${id}"]`);
+            if (element) {
+                element.classList.add('selected');
+                selectedElement = element;
+                showProperties(element);
+            }
+        }
+
+        function showProperties(element) {
+            const type = element.dataset.type;
+            let html = `<h4 style="margin-bottom: 1rem;">Edit ${type.charAt(0).toUpperCase() + type.slice(1)}</h4>`;
+
+            switch(type) {
+                case 'heading':
+                case 'text':
+                    const textContent = element.querySelector('[contenteditable]').textContent;
+                    html += `
+                        <label class="form-label">Content</label>
+                        <textarea class="property-input" onchange="updateElementContent('${element.dataset.id}', this.value)">${textContent}</textarea>
+                    `;
+                    break;
+                case 'image':
+                    const imgSrc = element.querySelector('img').src;
+                    html += `
+                        <label class="form-label">Image URL</label>
+                        <input type="text" class="property-input" value="${imgSrc}" onchange="updateImageSrc('${element.dataset.id}', this.value)">
+                    `;
+                    break;
+                case 'button':
+                    const btnText = element.querySelector('button').textContent;
+                    html += `
+                        <label class="form-label">Button Text</label>
+                        <input type="text" class="property-input" value="${btnText}" onchange="updateButtonText('${element.dataset.id}', this.value)">
+                    `;
+                    break;
+            }
+
+            document.getElementById('propertiesContent').innerHTML = html;
+        }
+
+        function updateElementContent(id, value) {
+            const element = document.querySelector(`[data-id="${id}"]`);
+            if (element) {
+                const editable = element.querySelector('[contenteditable]');
+                if (editable) editable.textContent = value;
+            }
+        }
+
+        function updateImageSrc(id, value) {
+            const element = document.querySelector(`[data-id="${id}"]`);
+            if (element) {
+                const img = element.querySelector('img');
+                if (img) img.src = value;
+            }
+        }
+
+        function updateButtonText(id, value) {
+            const element = document.querySelector(`[data-id="${id}"]`);
+            if (element) {
+                const btn = element.querySelector('button');
+                if (btn) btn.textContent = value;
+            }
+        }
+
+        function deleteElement(id) {
+            const element = document.querySelector(`[data-id="${id}"]`);
+            if (element && confirm('Delete this element?')) {
+                element.remove();
+                document.getElementById('propertiesContent').innerHTML = '<p style="color: #999;">Select an element to edit its properties</p>';
+                
+                if (!canvas.querySelector('.dropped-element')) {
+                    canvas.innerHTML = '<p style="color: #999; text-align: center; padding: 3rem;">Drag and drop components here to build your page</p>';
+                }
+            }
+        }
+
+        function saveTemplate() {
+            const elements = canvas.querySelectorAll('.dropped-element');
+            pageTemplate = [];
+            
+            elements.forEach(el => {
+                pageTemplate.push({
+                    type: el.dataset.type,
+                    html: el.innerHTML
+                });
+            });
+
+            localStorage.setItem('cmsTemplate', JSON.stringify(pageTemplate));
+            
+            const msg = document.getElementById('builderSuccess');
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 3000);
+        }
+
+        function renderTemplate() {
+            canvas.innerHTML = '';
+            pageTemplate.forEach((item, index) => {
+                const element = document.createElement('div');
+                element.className = 'dropped-element';
+                element.dataset.type = item.type;
+                element.dataset.id = 'el_' + index;
+                element.draggable = true;
+                element.innerHTML = item.html;
+                element.addEventListener('click', () => selectElement('el_' + index));
+                canvas.appendChild(element);
+            });
+        }
+
+        // Blog Editor functionality
+        function formatText(command) {
+            const textarea = document.getElementById('postContent');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const selectedText = textarea.value.substring(start, end);
+            let formattedText = '';
+
+            switch(command) {
+                case 'bold':
+                    formattedText = `<strong>${selectedText}</strong>`;
+                    break;
+                case 'italic':
+                    formattedText = `<em>${selectedText}</em>`;
+                    break;
+                case 'h2':
+                    formattedText = `<h2>${selectedText}</h2>`;
+                    break;
+                case 'h3':
+                    formattedText = `<h3>${selectedText}</h3>`;
+                    break;
+                case 'link':
+                    const url = prompt('Enter URL:');
+                    if (url) formattedText = `<a href="${url}">${selectedText}</a>`;
+                    break;
+                case 'ul':
+                    formattedText = `<ul><li>${selectedText}</li></ul>`;
+                    break;
+            }
+
+            if (formattedText) {
+                textarea.value = textarea.value.substring(0, start) + formattedText + textarea.value.substring(end);
+            }
+        }
+
+        function publishPost() {
+            const title = document.getElementById('postTitle').value;
+            const author = document.getElementById('postAuthor').value;
+            const content = document.getElementById('postContent').value;
+            const image = document.getElementById('postImage').value;
+
+            if (!title || !content) {
+                alert('Please fill in title and content');
+                return;
+            }
+
+            const post = {
+                id: Date.now(),
+                title,
+                author,
+                content,
+                image,
+                date: new Date().toLocaleDateString(),
+                excerpt: content.substring(0, 150).replace(/<[^>]*>/g, '') + '...'
+            };
+
+            posts.unshift(post);
+            localStorage.setItem('cmsPosts', JSON.stringify(posts));
+
+            document.getElementById('postTitle').value = '';
+            document.getElementById('postContent').value = '';
+            document.getElementById('postImage').value = '';
+
+            const msg = document.getElementById('editorSuccess');
+            msg.classList.add('show');
+            setTimeout(() => msg.classList.remove('show'), 3000);
+
+            renderPostsList();
+        }
+
+        function previewPost() {
+            const title = document.getElementById('postTitle').value;
+            const content = document.getElementById('postContent').value;
+
+            if (!title || !content) {
+                alert('Please fill in title and content');
+                return;
+            }
+
+            const previewHTML = `
+                <h1 class="preview-title">${title}</h1>
+                <div class="preview-content">${content}</div>
+            `;
+
+            document.getElementById('previewContainer').innerHTML = previewHTML;
+            switchTab('preview');
+            document.querySelectorAll('.nav-tab')[3].classList.add('active');
+        }
+
+        function renderPostsList() {
+            const postsList = document.getElementById('postsList');
+            
+            if (posts.length === 0) {
+                postsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <h3>No posts yet</h3>
+                        <p>Create your first blog post to get started</p>
+                    </div>
+                `;
+                return;
+            }
+
+            postsList.innerHTML = posts.map(post => `
+                <div class="blog-item">
+                    <h3 class="blog-title">${post.title}</h3>
+                    <div class="blog-meta">By ${post.author} • ${post.date}</div>
+                    <p class="blog-excerpt">${post.excerpt}</p>
+                    <div class="blog-actions">
+                        <button class="btn-small" onclick="viewPost(${post.id})">View</button>
+                        <button class="btn-small danger" onclick="deletePost(${post.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function viewPost(id) {
+            const post = posts.find(p => p.id === id);
+            if (post) {
+                let html = `<h1 class="preview-title">${post.title}</h1>`;
+                html += `<div class="blog-meta" style="margin-bottom: 2rem;">By ${post.author} • ${post.date}</div>`;
+                if (post.image) {
+                    html += `<img src="${post.image}" style="max-width: 100%; border-radius: 8px; margin-bottom: 2rem;">`;
+                }
+                html += `<div class="preview-content">${post.content}</div>`;
+                document.getElementById('previewContainer').innerHTML = html;
+                switchTab('preview');
+                document.querySelectorAll('.nav-tab')[3].classList.add('active');
+            }
+        }
+
+        function deletePost(id) {
+            if (confirm('Are you sure you want to delete this post?')) {
+                posts = posts.filter(p => p.id !== id);
+                localStorage.setItem('cmsPosts', JSON.stringify(posts));
+                renderPostsList();
+            }
+        }
+
+        function renderPreview() {
+            const previewContainer = document.getElementById('previewContainer');
+            
+            if (pageTemplate.length === 0 && posts.length === 0) {
+                previewContainer.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">👁️</div>
+                        <h3>No preview available</h3>
+                        <p>Create a page template or publish blog posts to see your website</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            
+            // Render template
+            if (pageTemplate.length > 0) {
+                pageTemplate.forEach(item => {
+                    if (item.type === 'bloglist') {
+                        // Render actual blog posts
+                        html += '<div style="margin: 2rem 0;">';
+                        posts.forEach(post => {
+                            html += `
+                                <div class="blog-item">
+                                    <h3 class="blog-title">${post.title}</h3>
+                                    <div class="blog-meta">By ${post.author} • ${post.date}</div>
+                                    <p class="blog-excerpt">${post.excerpt}</p>
+                                </div>
+                            `;
+                        });
+                        html += '</div>';
+                    } else {
+                        // Render other elements without controls
+                        const cleanHTML = item.html.replace(/<div class="element-controls">[\s\S]*?<\/div>/, '');
+                        html += `<div style="margin: 1rem 0;">${cleanHTML}</div>`;
+                    }
+                });
+            }
+
+            previewContainer.innerHTML = html || `
+                <div class="empty-state">
+                    <div class="empty-state-icon">👁️</div>
+                    <h3>No content to preview</h3>
+                    <p>Add components to your page or create blog posts</p>
+                </div>
+            `;
+        }
+
+        // Initialize on page load
+        loadData();
+    </script>
+</body>
+</html>

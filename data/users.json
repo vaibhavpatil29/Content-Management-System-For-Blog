@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "name": "Vaibhav Patil",
+    "email": "vaibhav123@gmail.com",
+    "password": "pbkdf2:sha256:600000$EbgVO9rbprR4SAAW$8ca5297fe733e95b1870ffd0bbecf058e1097d642322f932a2fe3d65aed9d24d",
+    "created_at": "2025-10-16T08:40:54.600656"
+  }
+]
